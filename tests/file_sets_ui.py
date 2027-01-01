@@ -10,9 +10,21 @@ from support import pe
 
 from winharbor import file_sets
 from winharbor.common import Problem, inspect_file
+from winharbor.file_set_view import _display_file_names
 
 
 def exercise():
+    folder_a = Path("work") / "team-a" / "Shared"
+    folder_b = Path("work") / "team-b" / "Shared"
+    names = _display_file_names([
+        str(folder_a / "Agenda.txt"),
+        str(folder_b / "Agenda.txt"),
+        str(Path("work") / "Notes.txt"),
+    ])
+    check("Repeated names show enough folder context",
+          names == [str(Path("team-a") / "Shared" / "Agenda.txt"),
+                    str(Path("team-b") / "Shared" / "Agenda.txt"), "Notes.txt"])
+
     files = [str(Path.home() / name) for name in ("計画.txt", "図面.pdf")]
     for path in files:
         Path(path).write_text("test")
