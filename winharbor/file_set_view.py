@@ -28,6 +28,29 @@ from .widgets import (
 from .workspace import task
 
 
+def _display_file_names(paths):
+    """Use the shortest unique parent-path suffix for repeated file names."""
+    files = [Path(path) for path in paths]
+    counts = Counter(path.name.casefold() for path in files)
+    names = []
+    for path in files:
+        if counts[path.name.casefold()] == 1:
+            names.append(path.name)
+            continue
+        peers = [other for other in files if other.name.casefold() == path.name.casefold()]
+        parts = path.parent.parts
+        for depth in range(1, len(parts) + 1):
+            suffix = tuple(part.casefold() for part in parts[-depth:])
+            if all(tuple(part.casefold() for part in other.parent.parts[-depth:]) != suffix
+                   for other in peers if other != path):
+                break
+        else:
+            names.append(str(path))
+            continue
+        names.append(str(Path(*parts[-depth:]) / path.name))
+    return names
+
+
 class FileSetView:
     def __init__(self, app, show_activity):
         self.app = app
@@ -81,10 +104,11 @@ class FileSetView:
         controls.append(delete)
         heading = box(title, controls, horizontal=not self.app.split.get_collapsed(), gap=8)
         files = listing()
-        for item in group.entries:
+        display_names = _display_file_names([item.path for item in group.entries])
+        for item, display_name in zip(group.entries, display_names):
             app = apps.get(item.app_id)
             app_name = app["name"] if app and app["path"] == item.app_path else item.app_name
-            file = row(Path(item.path).name, app_name)
+            file = row(display_name, app_name)
             file.set_tooltip_text(item.path + "\n" + item.app_path)
             self.app.program_icon(file, item.app_path)
             files.append(file)
